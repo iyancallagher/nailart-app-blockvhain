@@ -1,7 +1,24 @@
 <?php
 require 'auth/auth.php';
-// sangat sederhana: hanya menampilkan info order
+require 'api/koneksi.php'; // harus berisi $pdo (PDO)
+
 $orderId = (int)($_GET['id'] ?? 0);
+
+if ($orderId <= 0) {
+    die("Order tidak valid");
+}
+
+// Ambil file_path berdasarkan order yang baru saja dibuat
+$sql = "SELECT p.file_path 
+        FROM orders o
+        JOIN products p ON p.id = o.product_id
+        WHERE o.id = :id";
+$stmt = $pdo->prepare($sql);
+$stmt->execute([':id' => $orderId]);
+$row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+// Kalau tidak ada atau file_path NULL, pakai fallback demo
+$filePath = $row['file_path'] ?? 'assets/products/nailart.zip';
 ?>
 <!doctype html>
 <html lang="id">
@@ -12,6 +29,7 @@ $orderId = (int)($_GET['id'] ?? 0);
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body class="page-bg">
+    <?php require 'components/navbar.php'; ?>
 
 <div class="page thankyou-page">
 
@@ -35,32 +53,37 @@ $orderId = (int)($_GET['id'] ?? 0);
         <span class="meta-badge">Confirmed</span>
       </div>
       <div class="meta-hint">
-        Detail lengkap order & file desain akan dikirim sesuai alur demo yang kamu buat.
+        File desain akan otomatis didownload. Jika tidak, gunakan tombol di bawah.
       </div>
     </div>
 
     <div class="thankyou-download">
-      <h2>Download Desain</h2>
-      <p>
-        Untuk keperluan demo, kamu bisa arahkan link download ke file ZIP langsung.  
-        Contoh:
-      </p>
-      <div class="download-box">
-        <code>assets/products/floral.zip</code>
-      </div>
-      <p class="download-note">
-        Nanti kamu bisa ganti ini dengan sistem download yang terhubung ke database / smart contract.
-      </p>
+      <a href="<?= htmlspecialchars($filePath) ?>" class="btn primary" download>
+        Download Sekarang
+      </a>
     </div>
 
     <div class="thankyou-actions">
-      <a href="index.php" class="btn primary">← Kembali ke katalog</a>
+      <a href="index.php" class="btn ghost">← Kembali ke katalog</a>
       <a href="transaksi.php" class="btn ghost">Lihat riwayat transaksi</a>
     </div>
   </section>
 
 </div>
+
 <?php require 'components/footer.php'; ?>
+
+<script>
+// begitu halaman selesai load, langsung "klik" link download
+window.addEventListener('load', function () {
+    const link = document.createElement('a');
+    link.href = "<?= htmlspecialchars($filePath, ENT_QUOTES) ?>";
+    link.setAttribute('download', '');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+});
+</script>
 
 </body>
 </html>
